@@ -1,0 +1,46 @@
+yaml
+name: Objavi stranicu
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Slozi stranicu
+        run: |
+          pip install jinja2
+          mkdir _build
+          unzip -q izvorni_kod.zip -d _build
+          M=_build/izvorni_kod/src/static/media
+          mkdir -p $M/gallery $M/hero $M/uploads
+          cp hero.mp4 hero.webp hero.jpg $M/hero/
+          cp [0-9][0-9]_*.mp4 [0-9][0-9]_*.webp $M/gallery/
+          cd _build/izvorni_kod
+          python build.py
+          touch dist/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _build/izvorni_kod/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
